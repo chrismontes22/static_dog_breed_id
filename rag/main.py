@@ -38,9 +38,11 @@ from tavily import TavilyClient
 # CONFIG — change these freely
 # ═══════════════════════════════════════════════════════════════════════════════
 
-GEMINI_MODEL       = "gemini-2.0-flash-lite"   # ← verify model name in Google AI Studio
-                                                 #   user requested "Gemini 3.1 Flash Lite";
-                                                 #   nearest available is gemini-2.0-flash-lite
+GEMINI_MODELS      = [
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-3.8-flash",
+]
 
 N_VECTOR_RESULTS   = 3    # ← how many chunks to pull from the vector store
 N_TAVILY_RESULTS   = 3    # ← how many Tavily snippets to feed the cleanup agent
@@ -153,11 +155,18 @@ def get_query_embedding(text: str) -> list[float]:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _ask_gemini(prompt: str) -> str:
-    resp = _gemini.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=prompt,
-    )
-    return resp.text.strip()
+    last_err: Exception | None = None
+    for model_name in GEMINI_MODELS:
+        try:
+            resp = _gemini.models.generate_content(
+                model=model_name,
+                contents=prompt,
+            )
+            return resp.text.strip()
+        except Exception as exc:
+            log.warning(f"[Gemini] Model {model_name!r} failed: {exc}")
+            last_err = exc
+    raise HTTPException(status_code=502, detail=f"All Gemini models failed: {last_err}")
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # AGENT 1 — Guard
@@ -250,6 +259,7 @@ Start directly with the answer — no preamble."""
 # ═══════════════════════════════════════════════════════════════════════════════
 
 @app.post("/ask", response_model=AskResponse)
+@app.post("/ask/", response_model=AskResponse, include_in_schema=False)
 async def ask(req: AskRequest):
     breed    = req.dog_breed.strip()
     question = req.question.strip()
@@ -305,5 +315,5 @@ def health():
         "status": "ok",
         "vector_docs": _chroma_col.count() if _chroma_col else 0,
         "embed_backend": EMBED_BACKEND,
-        "gemini_model": GEMINI_MODEL,
+        "gemini_models": GEMINI_MODELS,
     }
