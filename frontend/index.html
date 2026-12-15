@@ -527,7 +527,12 @@
       border-color: var(--border-dk);
       min-height: unset;
     }
-    .upload-zone input { display: none; }
+    .upload-zone input {
+      position: absolute; width: 1px; height: 1px;
+      padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+      opacity: 0; pointer-events: none;
+    }
 
     #upload-prompt {
       /* more generous padding to fill the larger zone */
@@ -638,13 +643,9 @@
     }
     .clear-btn:hover { background: var(--ink); }
 
-    /* ══ MOBILE CAMERA OPTION ══ */
-    /*
-      Only shown on touch/mobile screens.
-      Uses a real <input capture="environment"> so the OS camera app opens directly.
-    */
+    /* ══ CAMERA OPTION ══ */
     .camera-divider {
-      display: none; /* hidden on desktop */
+      display: flex;
       align-items: center; gap: .75rem;
       margin: .9rem 0 0;
       color: var(--ink-lt); font-size: .8rem; font-weight: 600;
@@ -656,10 +657,15 @@
       background: var(--border);
     }
 
-    #camera-input { display: none; }
+    #camera-input {
+      position: absolute; width: 1px; height: 1px;
+      padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+      opacity: 0; pointer-events: none;
+    }
 
     .btn-camera {
-      display: none; /* hidden on desktop */
+      display: block;
       width: 100%;
       padding: .95rem 1rem;
       background: var(--white);
@@ -683,11 +689,67 @@
     .btn-camera:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
     .btn-camera:disabled { opacity: .4; cursor: not-allowed; }
 
-    /* Show camera UI only on screens ≤ 768 px (touch / mobile) */
-    @media (max-width: 768px) {
-      .camera-divider { display: flex; }
-      .btn-camera     { display: block; }
+    /* ══ LIVE CAMERA MODAL ══ */
+    .camera-modal {
+      display: none;
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(15, 33, 25, .86);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      align-items: center; justify-content: center;
+      padding: 1rem;
     }
+    .camera-modal.open { display: flex; }
+    .camera-box {
+      width: 100%; max-width: 480px;
+      background: var(--forest);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      border: 1.5px solid rgba(255,255,255,.15);
+    }
+    .camera-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .85rem 1.1rem;
+      color: #fff; font-weight: 700; font-size: .95rem;
+    }
+    .camera-close {
+      background: rgba(255,255,255,.14); color: #fff;
+      border: none; border-radius: 50%; width: 32px; height: 32px;
+      font-size: 1rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .camera-close:hover { background: rgba(255,255,255,.26); }
+    .camera-video-wrap {
+      background: #000;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      max-height: 65vh; overflow: hidden;
+    }
+    .camera-video {
+      width: 100%; height: auto; max-height: 65vh;
+      object-fit: cover; display: block;
+    }
+    .camera-actions {
+      display: flex; gap: .75rem; padding: 1rem;
+      background: var(--forest);
+    }
+    .camera-btn-capture {
+      flex: 1; padding: .85rem 1rem;
+      background: var(--gold); color: var(--forest);
+      border: none; border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 3px 0 var(--gold-dk);
+    }
+    .camera-btn-capture:hover { background: var(--gold-dk); color: #fff; }
+    .camera-btn-flip {
+      padding: .85rem 1rem;
+      background: rgba(255,255,255,.14); color: #fff;
+      border: 1.5px solid rgba(255,255,255,.22); border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif; font-size: .9rem; font-weight: 700;
+      cursor: pointer;
+    }
+    .camera-btn-flip:hover { background: rgba(255,255,255,.24); }
 
     /* ══ BUTTONS ══ */
     .btn {
@@ -994,14 +1056,14 @@
     <div class="upload-zone" id="drop-zone"
          role="button" tabindex="0"
          aria-label="Drop your dog photo here or click to browse">
-      <!-- Standard file picker (all devices, no camera) -->
-      <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Choose dog photo" />
+      <!-- Standard file picker (all devices) -->
+      <input type="file" id="file-input" accept="image/*" aria-label="Choose dog photo" />
 
       <div id="upload-prompt">
         <span class="dog-icon" aria-hidden="true">🐶</span>
         <p class="upload-title">Drop your dog's photo</p>
         <p class="upload-text">or <strong>tap to browse your gallery</strong></p>
-        <p class="upload-formats">JPG · PNG · WebP · GIF &nbsp;·&nbsp; Max 10 MB</p>
+        <p class="upload-formats">JPG · PNG · WebP · GIF · HEIC &nbsp;·&nbsp; Auto-resized</p>
       </div>
 
       <div id="preview-wrap">
@@ -1012,15 +1074,13 @@
     </div>
 
     <!--
-      ══ MOBILE-ONLY CAMERA BUTTON ══
-      Shown only on screens ≤ 768 px via CSS.
-      `capture="environment"` asks the OS to open the rear camera directly.
-      Falls back to the photo picker on devices that don't support capture.
+      ══ CAMERA BUTTON ══
+      Opens an in-page live camera viewfinder (getUserMedia) when supported,
+      falling back to <input capture="environment"> on browsers without getUserMedia.
     -->
     <div class="camera-divider" aria-hidden="true">or</div>
-    <!-- Hidden camera input — capture="environment" opens the rear/main camera -->
     <input type="file" id="camera-input"
-           accept="image/jpeg,image/png,image/webp"
+           accept="image/*"
            capture="environment"
            aria-label="Take a photo with your camera" />
     <button class="btn-camera" id="camera-btn" type="button"
@@ -1178,6 +1238,23 @@
 
 </main>
 
+<!-- Live Camera Modal -->
+<div class="camera-modal" id="camera-modal" role="dialog" aria-modal="true" aria-labelledby="camera-modal-title">
+  <div class="camera-box">
+    <div class="camera-head">
+      <span id="camera-modal-title">📷 Take a Photo</span>
+      <button class="camera-close" id="camera-close" type="button" aria-label="Close camera">✕</button>
+    </div>
+    <div class="camera-video-wrap">
+      <video class="camera-video" id="camera-video" autoplay playsinline muted></video>
+    </div>
+    <div class="camera-actions">
+      <button class="camera-btn-flip" id="camera-flip" type="button" aria-label="Switch camera">🔄 Flip</button>
+      <button class="camera-btn-capture" id="camera-capture" type="button">📸 Capture Photo</button>
+    </div>
+  </div>
+</div>
+
 <footer>
   <p>🐾 &nbsp; made with love for dog lovers &nbsp; 🐾</p>
 </footer>
@@ -1185,13 +1262,14 @@
 <script>
   // ── CONFIG ────────────────────────────────────────────────
   // SECURITY: Keep API origins as constants — never build URLs from user input.
-  const CLASSIFIER_ORIGIN = "https://chrismontes-dog-image-classifier-backend.hf.space";
-  const RAG_ORIGIN        = "https://chrismontes-dog-rag-backend.hf.space";
-  const RAG_TIMEOUT_MS    = 35_000;
+  const CLASSIFIER_ORIGIN     = "https://chrismontes-dog-image-classifier-backend.hf.space";
+  const RAG_ORIGIN            = "https://chrismontes-dog-rag-backend.hf.space";
+  const CLASSIFIER_TIMEOUT_MS = 35_000;
+  const RAG_TIMEOUT_MS        = 35_000;
 
-  // SECURITY: Enforce strict file upload limits.
-  const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
-  const MAX_FILE_BYTES     = 10 * 1024 * 1024; // 10 MB
+  // SECURITY: Enforce file upload limits (raw files up to 50 MB are resized/re-encoded to JPEG).
+  const ALLOWED_IMAGE_EXT = /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i;
+  const MAX_FILE_BYTES    = 50 * 1024 * 1024; // 50 MB raw input limit
 
   // SECURITY: Enforce question length limits to prevent oversized payloads.
   const MAX_QUESTION_LENGTH = 500;
@@ -1257,8 +1335,13 @@
   // ── DOM REFS ──────────────────────────────────────────────
   const dropZone      = document.getElementById("drop-zone");
   const fileInput     = document.getElementById("file-input");
-  const cameraInput   = document.getElementById("camera-input");   // ← NEW
-  const cameraBtn     = document.getElementById("camera-btn");     // ← NEW
+  const cameraInput   = document.getElementById("camera-input");
+  const cameraBtn     = document.getElementById("camera-btn");
+  const cameraModal   = document.getElementById("camera-modal");
+  const cameraVideo   = document.getElementById("camera-video");
+  const cameraCapture = document.getElementById("camera-capture");
+  const cameraFlip    = document.getElementById("camera-flip");
+  const cameraClose   = document.getElementById("camera-close");
   const uploadPrompt  = document.getElementById("upload-prompt");
   const previewWrap   = document.getElementById("preview-wrap");
   const previewImg    = document.getElementById("preview-img");
@@ -1395,13 +1478,11 @@
   // ── UPLOAD ────────────────────────────────────────────────
   dropZone.addEventListener("click", e => {
     if (e.target === clearBtn) return;
-    // Reset value first — ensures the `change` event fires on mobile even if
-    // the user picks the same file again (important for the "replace" flow).
     fileInput.value = "";
     fileInput.click();
   });
   dropZone.addEventListener("keydown", e => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.value = ""; fileInput.click(); }
   });
   dropZone.addEventListener("dragover",  e => { e.preventDefault(); dropZone.classList.add("drag-over"); });
   dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
@@ -1412,43 +1493,116 @@
 
   // Standard gallery picker
   fileInput.addEventListener("change", () => {
-    if (fileInput.files[0]) loadFile(fileInput.files[0]);
+    const file = fileInput.files[0];
+    if (file) loadFile(file);
   });
 
-  // ── MOBILE CAMERA ────────────────────────────────────────
-  // The button triggers the hidden camera input.
-  // `capture="environment"` on the input tells the OS to open the rear camera.
-  // On devices / browsers that don't support `capture`, it falls back to the
-  // normal photo picker — perfectly graceful.
+  // ── LIVE CAMERA (getUserMedia + fallback) ─────────────────
+  let cameraStream     = null;
+  let cameraFacingMode = "environment";
+
+  function stopCameraStream() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      cameraStream = null;
+    }
+    cameraVideo.srcObject = null;
+  }
+
+  function closeCameraModal() {
+    stopCameraStream();
+    cameraModal.classList.remove("open");
+  }
+
+  async function startCamera() {
+    stopCameraStream();
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false,
+      });
+      cameraVideo.srcObject = cameraStream;
+      cameraModal.classList.add("open");
+      clearError(uploadError);
+    } catch (err) {
+      stopCameraStream();
+      if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+        showError(uploadError,
+          "Camera permission was denied.",
+          "Allow camera access in your browser settings, or upload a photo above.");
+      } else if (err && (err.name === "NotFoundError" || err.name === "DevicesNotFoundError")) {
+        // No camera detected — fall back to native file/camera input
+        cameraInput.value = "";
+        cameraInput.click();
+      } else {
+        cameraInput.value = "";
+        cameraInput.click();
+      }
+    }
+  }
+
   cameraBtn.addEventListener("click", () => {
-    // Reset the value so the change event fires even if the same photo is retaken
-    cameraInput.value = "";
-    cameraInput.click();
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+      startCamera();
+    } else {
+      cameraInput.value = "";
+      cameraInput.click();
+    }
+  });
+
+  cameraFlip.addEventListener("click", () => {
+    cameraFacingMode = cameraFacingMode === "environment" ? "user" : "environment";
+    startCamera();
+  });
+
+  cameraClose.addEventListener("click", closeCameraModal);
+  cameraModal.addEventListener("click", e => {
+    if (e.target === cameraModal) closeCameraModal();
+  });
+
+  cameraCapture.addEventListener("click", () => {
+    if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) return;
+    const canvas = document.createElement("canvas");
+    canvas.width  = cameraVideo.videoWidth;
+    canvas.height = cameraVideo.videoHeight;
+    canvas.getContext("2d").drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+    closeCameraModal();
+    canvas.toBlob(blob => {
+      if (!blob) {
+        showError(uploadError, "Could not capture photo. Please try again.");
+        return;
+      }
+      const photoFile = new File([blob], "camera-photo.jpg", { type: "image/jpeg" });
+      loadFile(photoFile);
+    }, "image/jpeg", 0.92);
   });
 
   cameraInput.addEventListener("change", () => {
-    if (cameraInput.files[0]) loadFile(cameraInput.files[0]);
+    const file = cameraInput.files[0];
+    if (file) loadFile(file);
   });
 
   clearBtn.addEventListener("click", e => { e.stopPropagation(); resetUpload(); });
 
-  // MAX dimension for the *preview* render — keeps mobile layout fast.
-  // The original `selectedFile` is always sent to the API at full quality.
+  // Resize & re-encode images on canvas so large phone photos & varied formats
+  // (e.g. PNG/WebP/HEIC where supported) always upload fast as clean JPEG.
   const PREVIEW_MAX_PX = 1200;
 
-  function loadFile(file) {
-    // SECURITY: Validate MIME type against an allowlist.
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
-      showError(uploadError, "Please upload a valid image file (JPG, PNG, WebP, or GIF).");
-      return;
-    }
-    // SECURITY: Enforce file size limit.
-    if (file.size > MAX_FILE_BYTES) {
-      showError(uploadError, "Image is too large. Please use a photo under 10 MB.");
-      return;
-    }
+  function isImageFile(file) {
+    if (file.type && file.type.startsWith("image/")) return true;
+    // Some mobile/cloud pickers leave file.type empty — fall back to extension check.
+    return ALLOWED_IMAGE_EXT.test(file.name || "");
+  }
 
-    selectedFile = file; // keep original at full quality for the API
+  function loadFile(file) {
+    if (!isImageFile(file)) {
+      showError(uploadError, "Please upload a valid image file (JPG, PNG, WebP, GIF, or HEIC).");
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      showError(uploadError, "Image is too large. Please use a photo under 50 MB.");
+      return;
+    }
 
     // Stash the previous blob URL — we revoke it only AFTER the new image has
     // been decoded and drawn to canvas, preventing "broken image" flashes.
@@ -1459,17 +1613,16 @@
     const tempImg = new Image();
 
     tempImg.onerror = () => {
-      // Clean up if this specific blob URL is still the active one.
       URL.revokeObjectURL(blobURL);
       if (currentBlobURL === blobURL) currentBlobURL = null;
-      showError(uploadError, "Could not load the image. Please try a different photo.");
+      showError(uploadError,
+        "Could not decode this image in your browser.",
+        "If this is a HEIC/RAW file on desktop or Android, please convert or export it as JPG/PNG.");
     };
 
     tempImg.onload = () => {
-      // Safe to revoke the *previous* image's blob URL now.
       if (prevBlobURL) URL.revokeObjectURL(prevBlobURL);
 
-      // Downsize for the preview canvas if needed.
       let w = tempImg.naturalWidth  || tempImg.width;
       let h = tempImg.naturalHeight || tempImg.height;
       if (w > PREVIEW_MAX_PX || h > PREVIEW_MAX_PX) {
@@ -1482,21 +1635,24 @@
       canvas.height = h;
       canvas.getContext("2d").drawImage(tempImg, 0, 0, w, h);
 
-      // Set the visible preview from the canvas (JPEG, 88% quality).
-      // Now that we've drawn to canvas, the blob URL is no longer needed.
       previewImg.src = canvas.toDataURL("image/jpeg", 0.88);
       URL.revokeObjectURL(blobURL);
       if (currentBlobURL === blobURL) currentBlobURL = null;
 
-      previewImg.alt = "Uploaded dog photo — awaiting breed identification";
-      uploadPrompt.style.display = "none";
-      previewWrap.style.display  = "block";
-      dropZone.classList.add("has-image");
+      canvas.toBlob(blob => {
+        selectedFile = blob
+          ? new File([blob], "dog-photo.jpg", { type: "image/jpeg" })
+          : file;
+        previewImg.alt = "Uploaded dog photo — awaiting breed identification";
+        uploadPrompt.style.display = "none";
+        previewWrap.style.display  = "block";
+        dropZone.classList.add("has-image");
 
-      classifyBtn.disabled = false;
-      clearError(uploadError);
-      hideCard(cardResults); hideCard(cardAsk); hideCard(cardAnswer);
-      setStep(1);
+        classifyBtn.disabled = false;
+        clearError(uploadError);
+        hideCard(cardResults); hideCard(cardAsk); hideCard(cardAnswer);
+        setStep(1);
+      }, "image/jpeg", 0.90);
     };
 
     tempImg.src = blobURL;
@@ -1504,7 +1660,6 @@
 
   function resetUpload() {
     selectedFile = null;
-    // Revoke any lingering blob URL on full reset.
     if (currentBlobURL) {
       URL.revokeObjectURL(currentBlobURL);
       currentBlobURL = null;
@@ -1536,6 +1691,9 @@
     clearError(uploadError);
     hideCard(cardResults); hideCard(cardAsk); hideCard(cardAnswer);
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), CLASSIFIER_TIMEOUT_MS);
+
     try {
       const fd = new FormData();
       fd.append("file", selectedFile);
@@ -1545,7 +1703,9 @@
         body:        fd,
         credentials: "omit",
         mode:        "cors",
+        signal:      controller.signal,
       });
+      clearTimeout(timer);
 
       if (!res.ok) throw new Error(`classifier_error_${res.status}`);
 
@@ -1559,8 +1719,21 @@
       showCard(cardResults); setStep(2);
       cardResults.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
+      clearTimeout(timer);
       console.error("[classify]", err.message);
-      showError(uploadError, "Breed identification failed. Please try again in a moment.");
+      if (err.name === "AbortError") {
+        showError(uploadError,
+          "The classifier timed out. The server may still be waking up.",
+          "Hugging Face Spaces can take ~30 seconds on a cold start. Please wait a moment and try again.");
+      } else if (/failed to fetch|networkerror|network request failed/i.test(err.message)) {
+        showError(uploadError,
+          "Network error — couldn't reach the breed classifier.",
+          "The Hugging Face Space may be starting up or paused. Please try again in a moment.");
+      } else {
+        showError(uploadError,
+          "Breed identification failed. Please try again in a moment.",
+          err.message ? `(${err.message})` : "");
+      }
     } finally {
       setLoading(classifyBtn, false, "🔍 Identify Breed");
     }
