@@ -43,7 +43,7 @@ from tavily import TavilyClient
 # ═══════════════════════════════════════════════════════════════════════════════
 
 # ── LLM provider ──────────────────────────────────────────────────────────────
-LLM_BACKEND = "cloudflare"   # ← "cloudflare" | "gemini" | "openai"
+LLM_BACKEND = "gemini"   # ← "gemini" | "cloudflare" | "openai"
 
 # ── Cloudflare settings (used when LLM_BACKEND = "cloudflare") ────────────────
 CF_MODEL     = "@cf/google/gemma-4-26b-a4b-it"
