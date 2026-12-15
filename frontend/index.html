@@ -1265,7 +1265,7 @@
   const CLASSIFIER_ORIGIN     = "https://chrismontes-dog-image-classifier-backend.hf.space";
   const RAG_ORIGIN            = "https://chrismontes-dog-rag-backend.hf.space";
   const CLASSIFIER_TIMEOUT_MS = 35_000;
-  const RAG_TIMEOUT_MS        = 35_000;
+  const RAG_TIMEOUT_MS        = 90_000;
 
   // SECURITY: Enforce file upload limits (raw files up to 50 MB are resized/re-encoded to JPEG).
   const ALLOWED_IMAGE_EXT = /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i;
@@ -1878,8 +1878,8 @@
       console.error("[ask]", err.message);
       if (err.name === "AbortError") {
         showError(askError,
-          "The request timed out. The server may still be starting up.",
-          "Hugging Face Spaces can take ~30 seconds on a cold start. Please wait a moment and try again.");
+          "The request timed out after 90 seconds.",
+          "The AI or web search fallback took longer than expected. Please try again.");
       } else if (/failed to fetch|networkerror|network request failed/i.test(err.message)) {
         showError(askError,
           "Network error — couldn't reach the knowledge server.",

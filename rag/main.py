@@ -47,8 +47,8 @@ LLM_BACKEND = "cloudflare"   # ← "cloudflare" | "gemini" | "openai"
 
 # ── Cloudflare settings (used when LLM_BACKEND = "cloudflare") ────────────────
 CF_MODEL     = "@cf/google/gemma-4-26b-a4b-it"
-CF_TIMEOUT   = 120  # seconds — Gemma on CF can be slow; raise if you still see timeouts
-CF_RETRIES   = 3    # retry attempts on transient TLS / connection drops
+CF_TIMEOUT   = 25   # seconds per attempt — fail fast so retries/Gemini fallback finish in time
+CF_RETRIES   = 2    # retry attempts on transient TLS / connection drops
 # Required env vars:  CF_ACCOUNT_ID, CF_API_TOKEN
 
 # ── Gemini settings (used as primary when LLM_BACKEND="gemini", or as fallback) ─
@@ -111,7 +111,8 @@ class CloudflareLLMProvider(LLMProvider):
         self.client  = httpx.Client(
             http2=False,
             timeout=CF_TIMEOUT,
-            transport=httpx.HTTPTransport(retries=2),
+            limits=httpx.Limits(max_keepalive_connections=0),
+            transport=httpx.HTTPTransport(retries=1),
         )
 
     def generate(self, prompt: str) -> str:
