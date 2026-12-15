@@ -1316,21 +1316,32 @@
   }
 
   // ── SERVER WARM-UP PINGS ──────────────────────────────────
-  async function pingServer(url, dotId, labelId) {
+  async function pingServer(url, dotId, labelId, attempt = 1) {
     const dot   = document.getElementById(dotId);
     const label = document.getElementById(labelId);
+    const maxAttempts = 6;
     try {
-      await fetch(url, { method: "GET", mode: "no-cors", credentials: "omit" });
-      dot.className     = "srv-dot ok";
-      label.textContent = "Ready ✓";
+      const res = await fetch(url, { method: "GET", mode: "cors", credentials: "omit" });
+      if (res.ok) {
+        dot.className     = "srv-dot ok";
+        label.textContent = "Ready ✓";
+        return;
+      }
+      throw new Error(`HTTP ${res.status}`);
     } catch {
-      dot.className     = "srv-dot err";
-      label.textContent = "Unreachable";
+      if (attempt < maxAttempts) {
+        dot.className     = "srv-dot pinging";
+        label.textContent = "Waking up…";
+        setTimeout(() => pingServer(url, dotId, labelId, attempt + 1), 5000);
+      } else {
+        dot.className     = "srv-dot err";
+        label.textContent = "Unreachable";
+      }
     }
   }
 
-  pingServer(`${CLASSIFIER_ORIGIN}/`, "dot-classifier", "lbl-classifier");
-  pingServer(`${RAG_ORIGIN}/`,        "dot-rag",        "lbl-rag");
+  pingServer(`${CLASSIFIER_ORIGIN}/health`, "dot-classifier", "lbl-classifier");
+  pingServer(`${RAG_ORIGIN}/health`,        "dot-rag",        "lbl-rag");
 
   // ── DOM REFS ──────────────────────────────────────────────
   const dropZone      = document.getElementById("drop-zone");
@@ -1837,7 +1848,7 @@
     const timer = setTimeout(() => controller.abort(), RAG_TIMEOUT_MS);
 
     try {
-      const res = await fetch(`${RAG_ORIGIN}/ask/`, {
+      const res = await fetch(`${RAG_ORIGIN}/ask`, {
         method:      "POST",
         headers:     { "Content-Type": "application/json" },
         credentials: "omit",
@@ -1874,7 +1885,9 @@
           "Network error — couldn't reach the knowledge server.",
           "Check your internet connection and try again.");
       } else {
-        showError(askError, "Something went wrong. Please try again.");
+        showError(askError,
+          "Something went wrong. Please try again.",
+          err.message ? `(${err.message})` : "");
       }
     } finally {
       setLoading(askBtn, false, "Ask! 🐾");
