@@ -1,0 +1,70 @@
+{
+  "test_images": 1075,
+  "correct": 1034,
+  "classes": 73,
+  "model": "both",
+  "epoch": 11,
+  "temperature": 0.6828051791652531,
+  "scores": {
+    "top1": 0.9618604651162791,
+    "top_k": 0.9916279069767442,
+    "k": 3,
+    "macro_f1": 0.9620220402585131,
+    "balanced_accuracy": 0.9619599578503687,
+    "macro_precision": 0.9646314883522781,
+    "weighted_f1": 0.9618648098808225,
+    "ece": 0.008443454393120728,
+    "uncalibrated_ece": 0.050288525189078094,
+    "log_loss": 0.1445189267396927,
+    "uncalibrated_log_loss": 0.17346490919589996
+  },
+  "ci95": {
+    "top1": [
+      0.9497674418604651,
+      0.9720930232558139
+    ],
+    "top_k": [
+      0.986046511627907,
+      0.9962790697674418
+    ],
+    "macro_f1": [
+      0.9496382191454422,
+      0.9723869874257572
+    ]
+  },
+  "strategy": "Seed average",
+  "mirror": false,
+  "epochs": [
+    11,
+    12,
+    7
+  ],
+  "validation_macro_f1": 0.960150957107544,
+  "visual_audit": true,
+  "counts": {
+    "keep": 9340,
+    "near copy": 1082,
+    "exact copy": 136,
+    "label conflict": 50
+  },
+  "baseline": {
+    "nll": 0.14598201215267181,
+    "acc": 0.9590697884559631,
+    "f1": 0.9592673778533936,
+    "correct": 1031,
+    "gains": 4,
+    "losses": 1,
+    "accuracy_change": 0.0027906976744186407,
+    "change_ci95": [
+      -0.0009302325581395099,
+      0.006511627906976791
+    ]
+  },
+  "review": {
+    "threshold": 0.9,
+    "flagged": 106,
+    "errors_flagged": 29,
+    "accepted": 969,
+    "correct_accepted": 957
+  }
+}
