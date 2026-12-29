@@ -17,6 +17,10 @@ The first prediction downloads about 105 MiB of pretrained weights and checks th
 
 ## Evaluation
 
+[Results and graphics](docs/) · [Before and after](docs/before-and-after.md) · [Original notebook review](docs/original-notebook-review.md) · [Measurement files](docs/measurements/)
+
+### Each run on its own test set
+
 | Run | Test photos | Top-1 accuracy | Top-3 accuracy | Test macro F1 |
 |---|---:|---:|---:|---:|
 | Original notebook | — | 94.89% | — | — |
@@ -25,7 +29,11 @@ The first prediction downloads about 105 MiB of pretrained weights and checks th
 
 The original notebook recorded validation macro F1 of 94.98%. Dashes indicate unavailable original test results. Filtering changed the evaluation sets, so the differences between versions cannot establish the effect of any one change.
 
-On the same 1,075 V2 photos, the first classifier got 1,031 right and the average got 1,034 right. The paired 95% interval for the change ranged from −0.09 to +0.65 percentage points. The gain remains uncertain.
+### Comparisons on the same 1,075 photos
+
+The archived website ResNet got 993 right, V1 got 1,032 right, and V2 got 1,034 right. The [paired comparisons](docs/before-and-after.md#paired-changes-in-accuracy) show which predictions changed and how precise each estimate is.
+
+Within V2, the first classifier got 1,031 right and the average got 1,034 right. The paired 95% interval for the change ranged from −0.09 to +0.65 percentage points. The gain remains uncertain.
 
 ## Reproduce the experiment
 
